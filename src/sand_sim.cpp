@@ -133,33 +133,10 @@ void SandSim::update(std::mt19937 &rand_gen) {
                         particles[index].cloning = particles[index + 1].type;
                     }
                 } else {
-                    if (has_below && particles[index - width].type == ParticleType::EMPTY) {
-                        if (particles[index].cloning == ParticleType::SAND) {
-                            add_particles(particles[index].cloning, SAND_COLOR, i, j - 1, 0, rand_gen);
-                        } else if (particles[index].cloning == ParticleType::WATER) {
-                            add_particles(particles[index].cloning, WATER_COLOR, i, j - 1, 0, rand_gen);
-                        }
-                    }
-                    if (has_above && particles[index + width].type == ParticleType::EMPTY) {
-                        if (particles[index].cloning == ParticleType::SAND) {
-                            add_particles(particles[index].cloning, SAND_COLOR, i, j + 1, 0, rand_gen);
-                        } else if (particles[index].cloning == ParticleType::WATER) {
-                            add_particles(particles[index].cloning, WATER_COLOR, i, j + 1, 0, rand_gen);
-                        }
-                    }
-                    if (has_left && particles[index - 1].type == ParticleType::EMPTY) {
-                        if (particles[index].cloning == ParticleType::SAND) {
-                            add_particles(particles[index].cloning, SAND_COLOR, i - 1, j, 0, rand_gen);
-                        } else if (particles[index].cloning == ParticleType::WATER) {
-                            add_particles(particles[index].cloning, WATER_COLOR, i - 1, j, 0, rand_gen);
-                        }
-                    }
-                    if (has_right && particles[index + 1].type == ParticleType::EMPTY) {
-                        if (particles[index].cloning == ParticleType::SAND) {
-                            add_particles(particles[index].cloning, SAND_COLOR, i + 1, j, 0, rand_gen);
-                        } else if (particles[index].cloning == ParticleType::WATER) {
-                            add_particles(particles[index].cloning, WATER_COLOR, i + 1, j, 0, rand_gen);
-                        }
+                    if (particles[index].cloning == ParticleType::SAND) {
+                        add_particles(ParticleType::SAND, SAND_COLOR, i, j, 1, rand_gen);
+                    } else if (particles[index].cloning == ParticleType::WATER) {
+                        add_particles(ParticleType::WATER, WATER_COLOR, i, j, 1, rand_gen);
                     }
                 }
             }
