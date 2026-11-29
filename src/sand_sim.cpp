@@ -123,13 +123,13 @@ void SandSim::update(std::mt19937 &rand_gen) {
                 bool has_below = (j > 0), has_left = (i > 0), has_right = (i < width - 1), has_above = (j < 149);
 
                 if (particles[index].cloning == ParticleType::EMPTY) {
-                    if (has_below && particles[index - width].type != ParticleType::CLONER) {
+                    if (has_below && particles[index - width].type != ParticleType::CLONER && particles[index - width].type != ParticleType::EMPTY) {
                         particles[index].cloning = particles[index - width].type;
-                    } else if (has_above && particles[index + width].type != ParticleType::CLONER) {
+                    } else if (has_above && particles[index + width].type != ParticleType::CLONER && particles[index + width].type != ParticleType::EMPTY) {
                         particles[index].cloning = particles[index + width].type;
-                    } else if (has_left && particles[index - 1].type != ParticleType::CLONER) {
+                    } else if (has_left && particles[index - 1].type != ParticleType::CLONER && particles[index - 1].type != ParticleType::EMPTY) {
                         particles[index].cloning = particles[index - 1].type;
-                    } else if (has_right && particles[index + 1].type != ParticleType::CLONER) {
+                    } else if (has_right && particles[index + 1].type != ParticleType::CLONER && particles[index + 1].type != ParticleType::EMPTY) {
                         particles[index].cloning = particles[index + 1].type;
                     }
                 } else {
@@ -387,9 +387,8 @@ void SandSim::add_particles(ParticleType type, Color c, int x, int y, int radius
                 particles[index].b = c.b + r;
                 particles[index].a = c.a;
                 particles[index].type = type;
-                if (type == ParticleType::CLONER) {
-                    particles[index].cloning = ParticleType::EMPTY;
-                }
+
+                updated[index] = true;
             }
         }
     }

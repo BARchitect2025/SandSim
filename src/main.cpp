@@ -124,7 +124,6 @@ int main() {
             int gy = mouse_pos_pixels_y / 4;
 
             if (gx >= 0 && gx < 200 && gy >= 0 && gy < 150) {
-                int r = (int)((dist(gen) - 50) / 5);
                 if (selected_type == ParticleType::SAND) {
                     sim.add_particles(selected_type, SAND_COLOR, gx, gy, add_radius, gen);
                 } else if (selected_type == ParticleType::WATER) {
