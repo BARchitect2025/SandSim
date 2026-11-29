@@ -11,7 +11,7 @@ public:
     void init(int width, int height, std::mt19937 &rand_gen);
     void update(std::mt19937 &rand_gen);
 
-    void add_particles(ParticleType type, char r, char g, char b, char a, int x, int y, int radius);
+    void add_particles(ParticleType type, Color c, int x, int y, int radius, std::mt19937 &rand_gen);
 
     const std::vector<Particle>& get_particles() const;
 

@@ -35,93 +35,135 @@ void SandSim::update(std::mt19937 &rand_gen) {
 
             int index = i + (j * width);
             ParticleType p_type = particles[index].type;
-            if (p_type != ParticleType::CLONER) {
-                // Particle move flags
-                uint16_t f = can_move(i, j);
+            // Particle move flags
+            uint16_t f = can_move(i, j);
 
-                // ----- Sand Lambda -----
-                auto move_sand_to = [&](int target_x, int target_y) {
-                    int target_index = target_x + (target_y * width);
+            // ----- Sand Lambda -----
+            auto move_sand_to = [&](int target_x, int target_y) {
+                int target_index = target_x + (target_y * width);
 
-                    if (particles[target_index].type == ParticleType::WATER) {
-                        bool can_up_left = (target_y + 1 < height) && (target_x - 1 >= 0) &&(particles[(target_x - 1) + ((target_y + 1) * width)].type == ParticleType::EMPTY);
-                        bool can_up_right = (target_y + 1 < height) && (target_x + 1 < width) && (particles[(target_x + 1) + ((target_y + 1) * width)].type == ParticleType::EMPTY);
+                if (particles[target_index].type == ParticleType::WATER) {
+                    bool can_up_left = (target_y + 1 < height) && (target_x - 1 >= 0) &&(particles[(target_x - 1) + ((target_y + 1) * width)].type == ParticleType::EMPTY);
+                    bool can_up_right = (target_y + 1 < height) && (target_x + 1 < width) && (particles[(target_x + 1) + ((target_y + 1) * width)].type == ParticleType::EMPTY);
 
-                        if (can_up_left || can_up_right) {
-                            int dir = 0;
-                            if (can_up_left && can_up_right) {
-                                dir = (dist(rand_gen) < 50) ? -1 : 1;
-                            } else {
-                                dir = can_up_left ? -1 : 1;
-                            }
+                    if (can_up_left || can_up_right) {
+                        int dir = 0;
+                        if (can_up_left && can_up_right) {
+                            dir = (dist(rand_gen) < 50) ? -1 : 1;
+                        } else {
+                            dir = can_up_left ? -1 : 1;
+                        }
 
-                            int water_dest_index = (target_x + dir) + ((target_y + 1) * width);
+                        int water_dest_index = (target_x + dir) + ((target_y + 1) * width);
 
-                            swap_particles(particles[target_index], particles[water_dest_index]);
-                            updated[water_dest_index] = true;
+                        swap_particles(particles[target_index], particles[water_dest_index]);
+                        updated[water_dest_index] = true;
+                    }
+                }
+
+                swap_particles(particles[index], particles[target_index]);
+                updated[index] = true;
+                updated[target_index] = true;
+            };
+
+            // ----- Sand -----
+            if (p_type == ParticleType::SAND && j > 0) {
+                // Down
+                if (f & 0x0004) {
+                    move_sand_to(i, j - 1);
+
+                // Random between Down Left and Down Right
+                } else if ((f & 0x0002) && (f & 0x0008)) {
+                    int dir = (dist(rand_gen) < 50) ? -1 : 1;
+                    move_sand_to(i + dir, j - 1);
+
+                // Down Left
+                } else if (f & 0x0002) {
+                    move_sand_to(i - 1, j - 1);
+
+                // Down Right
+                } else if (f & 0x0008) {
+                    move_sand_to(i + 1, j - 1);
+                }
+            // ----- Water -----
+            } else if (p_type == ParticleType::WATER) {
+                uint8_t e_f = (f & 0x00ff) & ~(f >> 8);
+                if (e_f & 0x04) {
+                    swap_particles(particles[index], particles[index - width]);
+                    updated[index] = true;
+                    updated[index - width] = true;
+                } else if ((e_f & 0x02) && (e_f & 0x08)) {
+                    int dir = (dist(rand_gen) < 50) ? -1 : 1;
+                    swap_particles(particles[index], particles[index - width + dir]);
+                    updated[index] = true;
+                    updated[index - width + dir] = true;
+                } else if (e_f & 0x02) {
+                    swap_particles(particles[index], particles[index - width - 1]);
+                    updated[index] = true;
+                    updated[index - width - 1] = true;
+                } else if (e_f & 0x08) {
+                    swap_particles(particles[index], particles[index - width + 1]);
+                    updated[index] = true;
+                    updated[index - width + 1] = true;
+                } else if ((e_f & 0x01) && (e_f & 0x10)) {
+                    int dir = (dist(rand_gen) < 50) ? -1 : 1;
+                    swap_particles(particles[index], particles[index + dir]);
+                    updated[index] = true;
+                    updated[index + dir] = true;
+                } else if (e_f & 0x01) {
+                    swap_particles(particles[index], particles[index - 1]);
+                    updated[index] = true;
+                    updated[index - 1] = true;
+                } else if (e_f & 0x10) {
+                    swap_particles(particles[index], particles[index + 1]);
+                    updated[index] = true;
+                    updated[index + 1] = true;
+                }
+            } else if (p_type == ParticleType::CLONER) {
+                bool has_below = (j > 0), has_left = (i > 0), has_right = (i < width - 1), has_above = (j < 149);
+
+                if (particles[index].cloning == ParticleType::EMPTY) {
+                    if (has_below && particles[index - width].type != ParticleType::CLONER) {
+                        particles[index].cloning = particles[index - width].type;
+                    } else if (has_above && particles[index + width].type != ParticleType::CLONER) {
+                        particles[index].cloning = particles[index + width].type;
+                    } else if (has_left && particles[index - 1].type != ParticleType::CLONER) {
+                        particles[index].cloning = particles[index - 1].type;
+                    } else if (has_right && particles[index + 1].type != ParticleType::CLONER) {
+                        particles[index].cloning = particles[index + 1].type;
+                    }
+                } else {
+                    if (has_below && particles[index - width].type == ParticleType::EMPTY) {
+                        if (particles[index].cloning == ParticleType::SAND) {
+                            add_particles(particles[index].cloning, SAND_COLOR, i, j - 1, 0, rand_gen);
+                        } else if (particles[index].cloning == ParticleType::WATER) {
+                            add_particles(particles[index].cloning, WATER_COLOR, i, j - 1, 0, rand_gen);
                         }
                     }
-
-                    swap_particles(particles[index], particles[target_index]);
-                    updated[index] = true;
-                    updated[target_index] = true;
-                };
-
-                // ----- Sand -----
-                if (p_type == ParticleType::SAND && j > 0) {
-                    // Down
-                    if (f & 0x0004) {
-                        move_sand_to(i, j - 1);
-
-                    // Random between Down Left and Down Right
-                    } else if ((f & 0x0002) && (f & 0x0008)) {
-                        int dir = (dist(rand_gen) < 50) ? -1 : 1;
-                        move_sand_to(i + dir, j - 1);
-
-                    // Down Left
-                    } else if (f & 0x0002) {
-                        move_sand_to(i - 1, j - 1);
-
-                    // Down Right
-                    } else if (f & 0x0008) {
-                        move_sand_to(i + 1, j - 1);
+                    if (has_above && particles[index + width].type == ParticleType::EMPTY) {
+                        if (particles[index].cloning == ParticleType::SAND) {
+                            add_particles(particles[index].cloning, SAND_COLOR, i, j + 1, 0, rand_gen);
+                        } else if (particles[index].cloning == ParticleType::WATER) {
+                            add_particles(particles[index].cloning, WATER_COLOR, i, j + 1, 0, rand_gen);
+                        }
                     }
-                // ----- Water -----
-                } else if (p_type == ParticleType::WATER) {
-                    uint8_t e_f = (f & 0x00ff) & ~(f >> 8);
-                    if (e_f & 0x04) {
-                        swap_particles(particles[index], particles[index - width]);
-                        updated[index] = true;
-                        updated[index - width] = true;
-                    } else if ((e_f & 0x02) && (e_f & 0x08)) {
-                        int dir = (dist(rand_gen) < 50) ? -1 : 1;
-                        swap_particles(particles[index], particles[index - width + dir]);
-                        updated[index] = true;
-                        updated[index - width + dir] = true;
-                    } else if (e_f & 0x02) {
-                        swap_particles(particles[index], particles[index - width - 1]);
-                        updated[index] = true;
-                        updated[index - width - 1] = true;
-                    } else if (e_f & 0x08) {
-                        swap_particles(particles[index], particles[index - width + 1]);
-                        updated[index] = true;
-                        updated[index - width + 1] = true;
-                    } else if ((e_f & 0x01) && (e_f & 0x10)) {
-                        int dir = (dist(rand_gen) < 50) ? -1 : 1;
-                        swap_particles(particles[index], particles[index + dir]);
-                        updated[index] = true;
-                        updated[index + dir] = true;
-                    } else if (e_f & 0x01) {
-                        swap_particles(particles[index], particles[index - 1]);
-                        updated[index] = true;
-                        updated[index - 1] = true;
-                    } else if (e_f & 0x10) {
-                        swap_particles(particles[index], particles[index + 1]);
-                        updated[index] = true;
-                        updated[index + 1] = true;
+                    if (has_left && particles[index - 1].type == ParticleType::EMPTY) {
+                        if (particles[index].cloning == ParticleType::SAND) {
+                            add_particles(particles[index].cloning, SAND_COLOR, i - 1, j, 0, rand_gen);
+                        } else if (particles[index].cloning == ParticleType::WATER) {
+                            add_particles(particles[index].cloning, WATER_COLOR, i - 1, j, 0, rand_gen);
+                        }
+                    }
+                    if (has_right && particles[index + 1].type == ParticleType::EMPTY) {
+                        if (particles[index].cloning == ParticleType::SAND) {
+                            add_particles(particles[index].cloning, SAND_COLOR, i + 1, j, 0, rand_gen);
+                        } else if (particles[index].cloning == ParticleType::WATER) {
+                            add_particles(particles[index].cloning, WATER_COLOR, i + 1, j, 0, rand_gen);
+                        }
                     }
                 }
             }
+            
         }
     }
 
@@ -324,23 +366,30 @@ uint16_t SandSim::can_move(int i, int j) {
     return flags;
 }
 
-void SandSim::add_particles(ParticleType type, char r, char g, char b, char a, int x, int y, int radius) {
+void SandSim::add_particles(ParticleType type, Color c, int x, int y, int radius, std::mt19937 &rand_gen) {
+    std::uniform_int_distribution dist(-10, 10);
+
     for (int dy = -radius; dy <= radius; ++dy) {
         for (int dx = -radius; dx <= radius; ++dx) {
             int x1 = x + dx;
             int y1 = y + dy;
 
-            if (x1 < 0 || x1 >= width || y1 < 0 || y1 > height) {
+            if (x1 < 0 || x1 >= width || y1 < 0 || y1 >= height) {
                 continue;
             }
 
             int index = x1 + (y1 * width);
             if (particles[index].type == ParticleType::EMPTY) {
-                particles[index].r = r;
-                particles[index].g = g;
-                particles[index].b = b;
-                particles[index].a = a;
+                int r = dist(rand_gen);
+            
+                particles[index].r = c.r + r;
+                particles[index].g = c.g + r;
+                particles[index].b = c.b + r;
+                particles[index].a = c.a;
                 particles[index].type = type;
+                if (type == ParticleType::CLONER) {
+                    particles[index].cloning = ParticleType::EMPTY;
+                }
             }
         }
     }

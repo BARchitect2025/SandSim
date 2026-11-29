@@ -126,9 +126,11 @@ int main() {
             if (gx >= 0 && gx < 200 && gy >= 0 && gy < 150) {
                 int r = (int)((dist(gen) - 50) / 5);
                 if (selected_type == ParticleType::SAND) {
-                    sim.add_particles(selected_type, SAND_COLOR.r + r, SAND_COLOR.g + r, SAND_COLOR.b + r, SAND_COLOR.a, gx, gy, add_radius);
+                    sim.add_particles(selected_type, SAND_COLOR, gx, gy, add_radius, gen);
                 } else if (selected_type == ParticleType::WATER) {
-                    sim.add_particles(selected_type, WATER_COLOR.r + r, WATER_COLOR.g + r, WATER_COLOR.b + r, WATER_COLOR.a, gx, gy, add_radius);
+                    sim.add_particles(selected_type, WATER_COLOR, gx, gy, add_radius, gen);
+                } else if (selected_type == ParticleType::CLONER) {
+                    sim.add_particles(selected_type, CLONER_COLOR, gx, gy, add_radius, gen);
                 }
             }
         }
@@ -220,7 +222,7 @@ void mouse_scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
     if (!shifted) {
         selected_type_num += (int)yoffset;
         if (selected_type_num > 2) {
-            selected_type_num = 0;void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods);
+            selected_type_num = 0;
         } else if (selected_type_num < 0) {
             selected_type_num = 2;
         }

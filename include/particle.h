@@ -16,17 +16,15 @@ struct Color {
 
 const Color SAND_COLOR = {204, 188, 138, 255};
 const Color WATER_COLOR = {14, 135, 204, 255};
+const Color CLONER_COLOR = {52, 21, 57, 255};
 
 struct Particle {
     float x, y;
     uint8_t r, g, b, a;
 
-    ParticleType type;
+    ParticleType type, cloning = ParticleType::EMPTY;
 };
 
-struct Cloner : Particle {
-    ParticleType cloning;
-};
 
 void swap_particles(Particle &a, Particle &b);
 
