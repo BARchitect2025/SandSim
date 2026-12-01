@@ -109,10 +109,12 @@ int main() {
 
     std::vector<float> deltas;
 
+    last_frame = glfwGetTime();
+
     while (!glfwWindowShouldClose(window)) {
         int max_particles = sim.get_max_particles();
 
-        double current_frame = static_cast<float>(glfwGetTime());
+        double current_frame = glfwGetTime();
         delta = current_frame - last_frame;
         last_frame = current_frame;
         accumulator += delta;
