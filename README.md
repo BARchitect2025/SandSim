@@ -67,3 +67,5 @@ main.exe
 | **Right Click** | Erase cell (YET TO BE ADDED) |
 | **Scroll Wheel** | Change element |
 | **Shift + Scroll Wheel** | Change brush size |
+| **Escape Key** | Pause and unpause |
+| **S Key** | Step one frame (Only when paused) |

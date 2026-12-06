@@ -71,8 +71,6 @@ int main() {
     glfwSetScrollCallback(window, mouse_scroll_callback);
     glfwSetKeyCallback(window, key_callback);
 
-    glfwSwapInterval(0);
-
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         std::cout << "Failed to initialize GLAD" << std::endl;
         return -1;
