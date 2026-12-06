@@ -1,8 +1,8 @@
 #include <sand_sim.h>
 
-void SandSim::init(int width, int height, std::mt19937 &rand_gen) {
-    this->width = width;
-    this->height = height;
+void SandSim::init(std::mt19937 &rand_gen) {
+    this->width = 202;
+    this->height = 152;
 
     left_to_right = false;
 
@@ -10,13 +10,15 @@ void SandSim::init(int width, int height, std::mt19937 &rand_gen) {
     updated = std::vector<bool>(get_max_particles());
 
     std::uniform_int_distribution<int> dist(1, 99);
-    for (int i = 0; i < 200; ++i) {
-        for (int j = 0; j < 150; ++j) {
-            if (j % 4 == 0 && i < 35 && sin((double)i) > 0.5 == 0) {
+    for (int i = 0; i < 202; ++i) {
+        for (int j = 0; j < 152; ++j) {
+            if (i == 0 || i == 201 || j == 0 || j == 151) {
+                particles[i + (j * width)] = Particle {0.0f, 0.0f, 0, 0, 0, static_cast<uint8_t>(255), ParticleType::UNAVAILABLE};
+            } else if (j % 4 == 0 && i < 35 && sin((double)i) > 0.5 == 0) {
                 uint8_t r = static_cast<uint8_t>((dist(rand_gen) - 50) / 5);
-                particles[i + (j * width)] = Particle {((float)i + 0.5f) / 200.0f, ((float)j + 0.5f) / 150.0f, static_cast<uint8_t>(SAND_COLOR.r + r), static_cast<uint8_t>(SAND_COLOR.g + r), static_cast<uint8_t>(SAND_COLOR.b + r), SAND_COLOR.a, ParticleType::SAND};
+                particles[i + (j * width)] = Particle {((float)i - 0.5f) / 200.0f, ((float)j - 0.5f) / 150.0f, static_cast<uint8_t>(SAND_COLOR.r + r), static_cast<uint8_t>(SAND_COLOR.g + r), static_cast<uint8_t>(SAND_COLOR.b + r), SAND_COLOR.a, ParticleType::SAND};
             } else {
-                particles[i + (j * width)] = Particle {((float)i + 0.5f) / 200.0f, ((float)j + 0.5f) / 150.0f, 0, 0, 0, static_cast<uint8_t>(255), ParticleType::EMPTY};
+                particles[i + (j * width)] = Particle {((float)i - 0.5f) / 200.0f, ((float)j - 0.5f) / 150.0f, 0, 0, 0, static_cast<uint8_t>(255), ParticleType::EMPTY};
             }
         }
     }
@@ -27,13 +29,14 @@ void SandSim::update(std::mt19937 &rand_gen) {
 
     std::uniform_int_distribution<int> dist(1, 99);
 
-    for (int j = 0; j < height; ++j) {
-        for (int i = (left_to_right) ? 0 : 199; (left_to_right) ? i < width : i >= 0; (left_to_right) ? ++i : --i) {
-            if (updated[i + (j * width)] || particles[i + (j * width)].type == ParticleType::EMPTY) {
+    for (int j = 1; j < 151; ++j) {
+        for (int i = (left_to_right) ? 1 : 200; (left_to_right) ? i <= 200 : i >= 1; (left_to_right) ? ++i : --i) {
+            int index = i + (j * width);
+
+            if (updated[index] || particles[index].type == ParticleType::EMPTY || particles[index].type == ParticleType::UNAVAILABLE) {
                 continue;
             }
 
-            int index = i + (j * width);
             ParticleType p_type = particles[index].type;
             // Particle move flags
             uint16_t f = can_move(i, j);
@@ -67,7 +70,7 @@ void SandSim::update(std::mt19937 &rand_gen) {
             };
 
             // ----- Sand -----
-            if (p_type == ParticleType::SAND && j > 0) {
+            if (p_type == ParticleType::SAND) {
                 // Down
                 if (f & 0x0004) {
                     move_sand_to(i, j - 1);
@@ -120,16 +123,14 @@ void SandSim::update(std::mt19937 &rand_gen) {
                     updated[index + 1] = true;
                 }
             } else if (p_type == ParticleType::CLONER) {
-                bool has_below = (j > 0), has_left = (i > 0), has_right = (i < width - 1), has_above = (j < 149);
-
                 if (particles[index].cloning == ParticleType::EMPTY) {
-                    if (has_below && particles[index - width].type != ParticleType::CLONER && particles[index - width].type != ParticleType::EMPTY) {
+                    if (particles[index - width].type != ParticleType::CLONER && particles[index - width].type != ParticleType::EMPTY) {
                         particles[index].cloning = particles[index - width].type;
-                    } else if (has_above && particles[index + width].type != ParticleType::CLONER && particles[index + width].type != ParticleType::EMPTY) {
+                    } else if (particles[index + width].type != ParticleType::CLONER && particles[index + width].type != ParticleType::EMPTY) {
                         particles[index].cloning = particles[index + width].type;
-                    } else if (has_left && particles[index - 1].type != ParticleType::CLONER && particles[index - 1].type != ParticleType::EMPTY) {
+                    } else if (particles[index - 1].type != ParticleType::CLONER && particles[index - 1].type != ParticleType::EMPTY) {
                         particles[index].cloning = particles[index - 1].type;
-                    } else if (has_right && particles[index + 1].type != ParticleType::CLONER && particles[index + 1].type != ParticleType::EMPTY) {
+                    } else if (particles[index + 1].type != ParticleType::CLONER && particles[index + 1].type != ParticleType::EMPTY) {
                         particles[index].cloning = particles[index + 1].type;
                     }
                 } else {
@@ -173,171 +174,69 @@ uint16_t SandSim::can_move(int i, int j) {
     uint16_t flags = 0;
 
     int index = i + (j * width);
+        
+    // Down
+    if (particles[index - width].type == ParticleType::EMPTY) {
+        flags |= 0x0004;
+    } else if (particles[index - width].type == ParticleType::WATER) {
+        flags |= 0x0404;
+    }
 
-    bool has_below = (j > 0), has_left = (i > 0), has_right = (i < width - 1), has_above = (j < 149);
+    ParticleType t1 = particles[index - width - 1].type,
+                    t2 = particles[index - 1].type,
+                    t3 = particles[index + width - 1].type;
     
-    if (has_below && has_above) {
-        // Down
-        if (particles[index - width].type == ParticleType::EMPTY) {
-            flags |= 0x0004;
-        } else if (particles[index - width].type == ParticleType::WATER) {
-            flags |= 0x0404;
-        }
+    // Down left
+    if (t1 == ParticleType::EMPTY) {
+        flags |= 0x0002;
+    } else if (t1 == ParticleType::WATER) {
+        flags |= 0x0202;
+    }
 
-        // Left
-        if (has_left) {
-            ParticleType t1 = particles[index - width - 1].type,
-                         t2 = particles[index - 1].type,
-                         t3 = particles[index + width - 1].type;
-            
-            // Down left
-            if (t1 == ParticleType::EMPTY) {
-                flags |= 0x0002;
-            } else if (t1 == ParticleType::WATER) {
-                flags |= 0x0202;
-            }
+    // Left
+    if (t2 == ParticleType::EMPTY) {
+        flags |= 0x0001;
+    } else if (t2 == ParticleType::WATER) {
+        flags |= 0x0101;
+    }
 
-            // Left
-            if (t2 == ParticleType::EMPTY) {
-                flags |= 0x0001;
-            } else if (t2 == ParticleType::WATER) {
-                flags |= 0x0101;
-            }
+    // Up left
+    if (t3 == ParticleType::EMPTY) {
+        flags |= 0x0080;
+    } else if (t3 == ParticleType::WATER) {
+        flags |= 0x8080;
+    }
 
-            // Up left
-            if (t3 == ParticleType::EMPTY) {
-                flags |= 0x0080;
-            } else if (t3 == ParticleType::WATER) {
-                flags |= 0x8080;
-            }
-        }
+    ParticleType t4 = particles[index - width + 1].type,
+                    t5 = particles[index + 1].type,
+                    t6 = particles[index + width + 1].type;
+    
+    // Down right
+    if (t4 == ParticleType::EMPTY) {
+        flags |= 0x0008;
+    } else if (t4 == ParticleType::WATER) {
+        flags |= 0x0808;
+    }
 
-        // Right
-        if (has_right) {
-            ParticleType t1 = particles[index - width + 1].type,
-                         t2 = particles[index + 1].type,
-                         t3 = particles[index + width + 1].type;
-            
-            // Down right
-            if (t1 == ParticleType::EMPTY) {
-                flags |= 0x0008;
-            } else if (t1 == ParticleType::WATER) {
-                flags |= 0x0808;
-            }
+    // Right
+    if (t5 == ParticleType::EMPTY) {
+        flags |= 0x0010;
+    } else if (t5 == ParticleType::WATER) {
+        flags |= 0x1010;
+    }
 
-            // Right
-            if (t2 == ParticleType::EMPTY) {
-                flags |= 0x0010;
-            } else if (t2 == ParticleType::WATER) {
-                flags |= 0x1010;
-            }
+    // Up right
+    if (t6 == ParticleType::EMPTY) {
+        flags |= 0x0020;
+    } else if (t6 == ParticleType::WATER) {
+        flags |= 0x2020;
+    }
 
-            // Up right
-            if (t3 == ParticleType::EMPTY) {
-                flags |= 0x0020;
-            } else if (t3 == ParticleType::WATER) {
-                flags |= 0x2020;
-            }
-        }
-
-        if (particles[index + width].type == ParticleType::EMPTY) {
-            flags |= 0x0040;
-        } else if (particles[index + width].type == ParticleType::WATER) {
-            flags |= 0x4040;
-        }
-    } else if (has_below) {
-        // Down
-        if (particles[index - width].type == ParticleType::EMPTY) {
-            flags |= 0x0004;
-        } else if (particles[index - width].type == ParticleType::WATER) {
-            flags |= 0x0404;
-        }
-
-        // Left
-        if (has_left) {
-            ParticleType t1 = particles[index - width - 1].type,
-                         t2 = particles[index - 1].type;
-            
-            // Down left
-            if (t1 == ParticleType::EMPTY) {
-                flags |= 0x0002;
-            } else if (t1 == ParticleType::WATER) {
-                flags |= 0x0202;
-            }
-
-            // Left
-            if (t2 == ParticleType::EMPTY) {
-                flags |= 0x0001;
-            } else if (t2 == ParticleType::WATER) {
-                flags |= 0x0101;
-            }
-        }
-
-        // Right
-        if (has_right) {
-            ParticleType t1 = particles[index - width + 1].type,
-                         t2 = particles[index + 1].type;
-            
-            // Down right
-            if (t1 == ParticleType::EMPTY) {
-                flags |= 0x0008;
-            } else if (t1 == ParticleType::WATER) {
-                flags |= 0x0808;
-            }
-
-            // Right
-            if (t2 == ParticleType::EMPTY) {
-                flags |= 0x0010;
-            } else if (t2 == ParticleType::WATER) {
-                flags |= 0x1010;
-            }
-        }
-    } else if (has_above) {
-        // Left
-        if (has_left) {
-            ParticleType t1 = particles[index - 1].type,
-                         t2 = particles[index + width - 1].type;
-
-            // Left
-            if (t1 == ParticleType::EMPTY) {
-                flags |= 0x0001;
-            } else if (t1 == ParticleType::WATER) {
-                flags |= 0x0101;
-            }
-
-            // Up left
-            if (t2 == ParticleType::EMPTY) {
-                flags |= 0x0080;
-            } else if (t2 == ParticleType::WATER) {
-                flags |= 0x8080;
-            }
-        }
-
-        // Right
-        if (has_right) {
-            ParticleType t1 = particles[index + 1].type,
-                         t2 = particles[index + width + 1].type;
-
-            // Right
-            if (t1 == ParticleType::EMPTY) {
-                flags |= 0x0010;
-            } else if (t1 == ParticleType::WATER) {
-                flags |= 0x1010;
-            }
-
-            // Up right
-            if (t2 == ParticleType::EMPTY) {
-                flags |= 0x0020;
-            } else if (t2 == ParticleType::WATER) {
-                flags |= 0x2020;
-            }
-        }
-
-        if (particles[index + width].type == ParticleType::EMPTY) {
-            flags |= 0x0040;
-        } else if (particles[index + width].type == ParticleType::WATER) {
-            flags |= 0x4040;
-        }
+    // Up
+    if (particles[index + width].type == ParticleType::EMPTY) {
+        flags |= 0x0040;
+    } else if (particles[index + width].type == ParticleType::WATER) {
+        flags |= 0x4040;
     }
 
     return flags;

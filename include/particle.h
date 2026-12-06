@@ -7,7 +7,8 @@ enum class ParticleType : uint8_t {
     SAND = 0,
     WATER = 1,
     CLONER = 2,
-    EMPTY = 3
+    EMPTY = 3,
+    UNAVAILABLE = 4
 };
 
 struct Color {

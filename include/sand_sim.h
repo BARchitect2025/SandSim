@@ -8,7 +8,7 @@
 
 class SandSim {
 public:
-    void init(int width, int height, std::mt19937 &rand_gen);
+    void init(std::mt19937 &rand_gen);
     void update(std::mt19937 &rand_gen);
 
     void add_particles(ParticleType type, Color c, int x, int y, int radius, std::mt19937 &rand_gen);

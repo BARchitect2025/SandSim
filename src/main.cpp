@@ -28,6 +28,7 @@ const char* fs_source = "#version 330 core\n"
 bool mouse_button_pressed = false;
 bool paused = false;
 bool shifted = false;
+bool step_once = false;
 
 int add_radius = 2;
 
@@ -70,6 +71,8 @@ int main() {
     glfwSetScrollCallback(window, mouse_scroll_callback);
     glfwSetKeyCallback(window, key_callback);
 
+    glfwSwapInterval(0);
+
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         std::cout << "Failed to initialize GLAD" << std::endl;
         return -1;
@@ -83,7 +86,7 @@ int main() {
 
     std::uniform_int_distribution<int> dist(1, 99);
 
-    sim.init(width / 4, height / 4, gen);
+    sim.init(gen);
 
     // OpenGL shader compilation
     GLuint program = compile_shaders(vs_source, fs_source);
@@ -112,12 +115,12 @@ int main() {
     last_frame = glfwGetTime();
 
     while (!glfwWindowShouldClose(window)) {
-        int max_particles = sim.get_max_particles();
-
         double current_frame = glfwGetTime();
         delta = current_frame - last_frame;
         last_frame = current_frame;
         accumulator += delta;
+
+        int max_particles = sim.get_max_particles();
 
         deltas.push_back(delta);
 
@@ -127,13 +130,18 @@ int main() {
 
             if (gx >= 0 && gx < 200 && gy >= 0 && gy < 150) {
                 if (selected_type == ParticleType::SAND) {
-                    sim.add_particles(selected_type, SAND_COLOR, gx, gy, add_radius, gen);
+                    sim.add_particles(selected_type, SAND_COLOR, gx + 1, gy + 1, add_radius, gen);
                 } else if (selected_type == ParticleType::WATER) {
-                    sim.add_particles(selected_type, WATER_COLOR, gx, gy, add_radius, gen);
+                    sim.add_particles(selected_type, WATER_COLOR, gx + 1, gy + 1, add_radius, gen);
                 } else if (selected_type == ParticleType::CLONER) {
-                    sim.add_particles(selected_type, CLONER_COLOR, gx, gy, add_radius, gen);
+                    sim.add_particles(selected_type, CLONER_COLOR, gx + 1, gy + 1, add_radius, gen);
                 }
             }
+        }
+
+        if (step_once) {
+            sim.update(gen);
+            step_once = false;
         }
 
         while (accumulator > TIMESTEP) {
@@ -147,10 +155,12 @@ int main() {
 
             if (ticks >= tick_rate) {
                 float total = 0.0f;
+
                 for (int i = 0; i < deltas.size(); ++i) {
                     total += deltas[i];
                 }
-                std::cout << "FPS: " << (int)(deltas.size() / total + 0.5f) << std::endl;
+
+                std::cout << "FPS: " << (deltas.size() / total) << std::endl;
                 deltas = std::vector<float>();
                 ticks = 0;
             }
@@ -248,12 +258,14 @@ void mouse_scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
 void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods) {
     if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) {
         paused = !paused;
-    } else if (key == GLFW_KEY_UP && action == GLFW_PRESS && tick_rate < 240.0f) {
+    } else if (key == GLFW_KEY_UP && action == GLFW_PRESS && tick_rate < 480.0f) {
         tick_rate += 60;
         TIMESTEP = 1.0f / tick_rate;
     } else if (key == GLFW_KEY_DOWN && action == GLFW_PRESS && tick_rate > 60.0f) {
         tick_rate -= 60;
         TIMESTEP = 1.0f / (float)tick_rate;
+    } else if (key == GLFW_KEY_S && action == GLFW_PRESS && paused) {
+        step_once = true;
     } else if (key == GLFW_KEY_LEFT_SHIFT) {
         if (action == GLFW_PRESS) {
             shifted = true;
